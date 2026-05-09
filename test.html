@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hotel API — Test Console</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0b0e14;
+    --surface:  #131720;
+    --border:   #1e2535;
+    --accent:   #4f8ef7;
+    --accent2:  #00d4aa;
+    --danger:   #f7604f;
+    --warn:     #f7b94f;
+    --text:     #c8d0e0;
+    --muted:    #4a5568;
+    --success:  #3dd68c;
+    --mono:     'JetBrains Mono', monospace;
+    --sans:     'Syne', sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    grid-template-rows: 56px 1fr;
+  }
+
+  /* ── TOPBAR ── */
+  header {
+    grid-column: 1 / -1;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 12px;
+  }
+  header .logo {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -.3px;
+    color: #fff;
+  }
+  header .logo span { color: var(--accent); }
+  .status-pill {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background .3s;
+  }
+  .status-dot.ok  { background: var(--success); box-shadow: 0 0 6px var(--success); }
+  .status-dot.err { background: var(--danger);  box-shadow: 0 0 6px var(--danger); }
+
+  /* ── SIDEBAR ── */
+  nav {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+    overflow-y: auto;
+  }
+  .nav-section {
+    padding: 0 16px 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 16px;
+  }
+  nav button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 9px 16px;
+    border: none;
+    background: none;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: background .15s, color .15s;
+    border-left: 2px solid transparent;
+  }
+  nav button:hover { background: rgba(79,142,247,.07); color: #fff; }
+  nav button.active {
+    background: rgba(79,142,247,.12);
+    color: var(--accent);
+    border-left-color: var(--accent);
+  }
+  .method-badge {
+    font-size: 9px;
+    font-weight: 600;
+    padding: 2px 5px;
+    border-radius: 3px;
+    min-width: 34px;
+    text-align: center;
+  }
+  .get  { background: rgba(0,212,170,.15); color: var(--accent2); }
+  .post { background: rgba(79,142,247,.15); color: var(--accent); }
+
+  /* ── MAIN ── */
+  main {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    overflow: hidden;
+  }
+
+  .panel {
+    padding: 28px 32px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel h2 {
+    font-size: 18px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 4px;
+  }
+  .panel .route-url {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 18px;
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    color: var(--muted);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+  }
+  .field input, .field select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .field select option { background: var(--surface); }
+
+  .btn {
+    padding: 9px 20px;
+    border: none;
+    border-radius: 6px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity .2s, transform .1s;
+  }
+  .btn:hover { opacity: .85; }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-success { background: var(--accent2); color: #0b0e14; }
+  .btn-danger  { background: var(--danger); color: #fff; }
+
+  /* ── RESPONSE ── */
+  .response-area {
+    overflow: auto;
+    padding: 24px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .response-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .response-header .label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .http-code {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .code-2xx { background: rgba(61,214,140,.15); color: var(--success); }
+  .code-4xx { background: rgba(247,96,79,.15);  color: var(--danger); }
+  .code-5xx { background: rgba(247,185,79,.15); color: var(--warn); }
+
+  pre#output {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 120px;
+  }
+  /* JSON syntax highlight */
+  .json-key    { color: var(--accent); }
+  .json-str    { color: var(--success); }
+  .json-num    { color: var(--warn); }
+  .json-bool   { color: #c792ea; }
+  .json-null   { color: var(--muted); }
+
+  .empty-state {
+    text-align: center;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 40px;
+  }
+
+  /* Loading spinner */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+  }
+
+  /* Section panels */
+  .section { display: none; }
+  .section.active { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Hotel<span>API</span> · Test Console</div>
+  <div class="status-pill">
+    <div class="status-dot" id="status-dot"></div>
+    <span id="status-text">non testé</span>
+  </div>
+</header>
+
+<nav>
+  <div class="nav-section">Authentification</div>
+  <button class="active" onclick="show('register')">
+    <span class="method-badge post">POST</span> register
+  </button>
+  <button onclick="show('login')">
+    <span class="method-badge post">POST</span> login
+  </button>
+  <button onclick="show('logout')">
+    <span class="method-badge post">POST</span> logout
+  </button>
+  <button onclick="show('me')">
+    <span class="method-badge get">GET</span> me
+  </button>
+
+  <div class="nav-section">Chambres</div>
+  <button onclick="show('rooms-list')">
+    <span class="method-badge get">GET</span> liste
+  </button>
+  <button onclick="show('rooms-detail')">
+    <span class="method-badge get">GET</span> détail
+  </button>
+
+  <div class="nav-section">Réservations</div>
+  <button onclick="show('res-check')">
+    <span class="method-badge get">GET</span> disponibilité
+  </button>
+  <button onclick="show('res-create')">
+    <span class="method-badge post">POST</span> créer
+  </button>
+  <button onclick="show('res-cancel')">
+    <span class="method-badge post">POST</span> annuler
+  </button>
+
+  <div class="nav-section">Dashboard</div>
+  <button onclick="show('dashboard')">
+    <span class="method-badge get">GET</span> historique
+  </button>
+</nav>
+
+<main>
+  <!-- ── REGISTER ── -->
+  <div class="panel section active" id="s-register">
+    <h2>Inscription</h2>
+    <div class="route-url">POST · api/auth.php?action=register</div>
+    <div class="fields">
+      <div class="field"><label>Nom</label><input id="r-nom" value="Ali Ben Salem"></div>
+      <div class="field"><label>Email</label><input id="r-email" value="ali@mail.com"></div>
+      <div class="field"><label>Mot de passe</label><input id="r-pass" type="password" value="secret123"></div>
+    </div>
+    <button class="btn btn-primary" onclick="doRegister()">Envoyer la requête</button>
+  </div>
+
+  <!-- ── LOGIN ── -->
+  <div class="panel section" id="s-login">
+    <h2>Connexion</h2>
+    <div class="route-url">POST · api/auth.php?action=login</div>
+    <div class="fields">
+      <div class="field"><label>Email</label><input id="l-email" value="ali@mail.com"></div>
+      <div class="field"><label>Mot de passe</label><input id="l-pass" type="password" value="secret123"></div>
+    </div>
+    <button class="btn btn-primary" onclick="doLogin()">Envoyer la requête</button>
+  </div>
+
+  <!-- ── LOGOUT ── -->
+  <div class="panel section" id="s-logout">
+    <h2>Déconnexion</h2>
+    <div class="route-url">POST · api/auth.php?action=logout</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Aucun corps requis. La session sera détruite côté serveur.</p>
+    <button class="btn btn-danger" onclick="doLogout()">Envoyer la requête</button>
+  </div>
+
+  <!-- ── ME ── -->
+  <div class="panel section" id="s-me">
+    <h2>Utilisateur connecté</h2>
+    <div class="route-url">GET · api/auth.php?action=me</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Retourne l'utilisateur de la session courante.</p>
+    <button class="btn btn-success" onclick="doMe()">Envoyer la requête</button>
+  </div>
+
+  <!-- ── ROOMS LIST ── -->
+  <div class="panel section" id="s-rooms-list">
+    <h2>Liste des chambres</h2>
+    <div class="route-url">GET · api/rooms.php</div>
+    <div class="fields">
+      <div class="field">
+        <label>Filtre statut (optionnel)</label>
+        <select id="rl-statut">
+          <option value="">— tous —</option>
+          <option value="disponible">disponible</option>
+          <option value="occupee">occupee</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-success" onclick="doRoomsList()">Envoyer la requête</button>
+  </div>
+
+  <!-- ── ROOMS DETAIL ── -->
+  <div class="panel section" id="s-rooms-detail">
+    <h2>Détail d'une chambre</h2>
+    <div class="route-url">GET · api/rooms.php?id=X</div>
+    <div class="fields">
+      <div class="field"><label>ID Chambre</label><input id="rd-id" type="number" value="1"></div>
+    </div>
+    <button class="btn btn-success" onclick="doRoomsDetail()">Envoyer la requête</button>
+  </div>
+
+  <!-- ── CHECK ── -->
+  <div class="panel section" id="s-res-check">
+    <h2>Vérifier disponibilité</h2>
+    <div class="route-url">GET · api/reservations.php?action=check</div>
+    <div class="fields">
+      <div class="field"><label>ID Chambre</label><input id="c-id" type="number" value="1"></div>
+      <div class="field"><label>Date arrivée</label><input id="c-arrivee" type="date"></div>
+      <div class="field"><label>Date départ</label><input id="c-depart" type="date"></div>
+    </div>
+    <button class="btn btn-success" onclick="doCheck()">Envoyer la requête</button>
+  </div>
+
+  <!-- ── CREATE ── -->
+  <div class="panel section" id="s-res-create">
+    <h2>Créer une réservation</h2>
+    <div class="route-url">POST · api/reservations.php?action=create</div>
+    <p style="font-size:12px;color:var(--warn);margin-bottom:12px;">⚠ Vous devez être connecté (faire login d'abord).</p>
+    <div class="fields">
+      <div class="field"><label>ID Chambre</label><input id="cr-id" type="number" value="1"></div>
+      <div class="field"><label>Date arrivée</label><input id="cr-arrivee" type="date"></div>
+      <div class="field"><label>Date départ</label><input id="cr-depart" type="date"></div>
+    </div>
+    <button class="btn btn-primary" onclick="doCreate()">Envoyer la requête</button>
+  </div>
+
+  <!-- ── CANCEL ── -->
+  <div class="panel section" id="s-res-cancel">
+    <h2>Annuler une réservation</h2>
+    <div class="route-url">POST · api/reservations.php?action=cancel&id=X</div>
+    <p style="font-size:12px;color:var(--warn);margin-bottom:12px;">⚠ Vous devez être connecté et propriétaire de la réservation.</p>
+    <div class="fields">
+      <div class="field"><label>ID Réservation</label><input id="ca-id" type="number" value="1"></div>
+    </div>
+    <button class="btn btn-danger" onclick="doCancel()">Envoyer la requête</button>
+  </div>
+
+  <!-- ── DASHBOARD ── -->
+  <div class="panel section" id="s-dashboard">
+    <h2>Historique utilisateur</h2>
+    <div class="route-url">GET · api/dashboard.php</div>
+    <p style="font-size:12px;color:var(--warn);margin-bottom:12px;">⚠ Vous devez être connecté.</p>
+    <div class="fields">
+      <div class="field">
+        <label>Filtre statut (optionnel)</label>
+        <select id="d-statut">
+          <option value="">— tous —</option>
+          <option value="en_cours">en_cours</option>
+          <option value="terminee">terminee</option>
+          <option value="annulee">annulee</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn btn-success" onclick="doDashboard()">Envoyer la requête</button>
+  </div>
+
+  <!-- ── RESPONSE AREA ── -->
+  <div class="response-area">
+    <div class="response-header">
+      <span class="label">Réponse</span>
+      <span id="http-badge" class="http-code" style="display:none"></span>
+      <span id="loading" style="display:none"><span class="spinner"></span></span>
+    </div>
+    <pre id="output"><span style="color:var(--muted);font-size:12px;">// La réponse du serveur apparaîtra ici…</span></pre>
+  </div>
+</main>
+
+<script>
+const BASE = 'api';
+
+// Default dates to tomorrow / +3 days
+const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1);
+const later    = new Date(); later.setDate(later.getDate()+4);
+const fmt = d => d.toISOString().split('T')[0];
+['c-arrivee','cr-arrivee'].forEach(id => { const el = document.getElementById(id); if(el) el.value = fmt(tomorrow); });
+['c-depart','cr-depart'].forEach(id  => { const el = document.getElementById(id);  if(el) el.value = fmt(later); });
+
+// ── Navigation ──
+function show(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('s-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  document.getElementById('output').innerHTML = '<span style="color:var(--muted);font-size:12px;">// La réponse du serveur apparaîtra ici…</span>';
+  document.getElementById('http-badge').style.display = 'none';
+}
+
+// ── Core fetch ──
+async function call(url, options = {}) {
+  const badge   = document.getElementById('http-badge');
+  const loading = document.getElementById('loading');
+  const output  = document.getElementById('output');
+  const dot     = document.getElementById('status-dot');
+  const stxt    = document.getElementById('status-text');
+
+  loading.style.display = 'inline-block';
+  badge.style.display   = 'none';
+  output.innerHTML      = '';
+
+  try {
+    const res  = await fetch(url, { credentials: 'include', ...options });
+    const text = await res.text();
+    let   data;
+    try { data = JSON.parse(text); } catch { data = text; }
+
+    badge.style.display = 'inline-block';
+    badge.textContent   = res.status;
+    badge.className     = 'http-code ' + (res.ok ? 'code-2xx' : res.status >= 500 ? 'code-5xx' : 'code-4xx');
+
+    output.innerHTML = typeof data === 'object' ? highlight(JSON.stringify(data, null, 2)) : escapeHtml(text);
+
+    dot.className  = 'status-dot ' + (res.ok ? 'ok' : 'err');
+    stxt.textContent = res.ok ? 'connecté' : 'erreur ' + res.status;
+  } catch (err) {
+    output.textContent = '⚠ Impossible de contacter le serveur.\n' + err.message;
+    dot.className  = 'status-dot err';
+    stxt.textContent = 'hors ligne';
+  } finally {
+    loading.style.display = 'none';
+  }
+}
+
+function post(url, body) {
+  return call(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+// ── Routes ──
+function doRegister() {
+  post(`${BASE}/auth.php?action=register`, {
+    nom: document.getElementById('r-nom').value,
+    email: document.getElementById('r-email').value,
+    mot_de_passe: document.getElementById('r-pass').value,
+  });
+}
+function doLogin() {
+  post(`${BASE}/auth.php?action=login`, {
+    email: document.getElementById('l-email').value,
+    mot_de_passe: document.getElementById('l-pass').value,
+  });
+}
+function doLogout() { post(`${BASE}/auth.php?action=logout`, {}); }
+function doMe()     { call(`${BASE}/auth.php?action=me`); }
+
+function doRoomsList() {
+  const statut = document.getElementById('rl-statut').value;
+  call(`${BASE}/rooms.php` + (statut ? '?statut=' + statut : ''));
+}
+function doRoomsDetail() {
+  call(`${BASE}/rooms.php?id=` + document.getElementById('rd-id').value);
+}
+
+function doCheck() {
+  const id = document.getElementById('c-id').value;
+  const a  = document.getElementById('c-arrivee').value;
+  const d  = document.getElementById('c-depart').value;
+  call(`${BASE}/reservations.php?action=check&id_chambre=${id}&date_arrivee=${a}&date_depart=${d}`);
+}
+function doCreate() {
+  post(`${BASE}/reservations.php?action=create`, {
+    id_chambre:   parseInt(document.getElementById('cr-id').value),
+    date_arrivee: document.getElementById('cr-arrivee').value,
+    date_depart:  document.getElementById('cr-depart').value,
+  });
+}
+function doCancel() {
+  call(`${BASE}/reservations.php?action=cancel&id=` + document.getElementById('ca-id').value, { method: 'POST' });
+}
+function doDashboard() {
+  const statut = document.getElementById('d-statut').value;
+  call(`${BASE}/dashboard.php` + (statut ? '?statut=' + statut : ''));
+}
+
+// ── JSON syntax highlight ──
+function highlight(json) {
+  return json
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, m => {
+      if (/^"/.test(m)) {
+        return /:$/.test(m)
+          ? `<span class="json-key">${m}</span>`
+          : `<span class="json-str">${m}</span>`;
+      }
+      if (/true|false/.test(m)) return `<span class="json-bool">${m}</span>`;
+      if (/null/.test(m))       return `<span class="json-null">${m}</span>`;
+      return `<span class="json-num">${m}</span>`;
+    });
+}
+function escapeHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
